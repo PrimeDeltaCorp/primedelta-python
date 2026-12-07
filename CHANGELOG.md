@@ -6,6 +6,11 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-08
+
+### Changed
+- `request_testnet_funds` docs name the testnet faucet and its RPC portal only.
+
 ## [0.8.1] - 2026-12-07
 
 ### Changed
