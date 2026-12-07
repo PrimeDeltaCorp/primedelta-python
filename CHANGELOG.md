@@ -6,6 +6,8 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-07
+
 ### Added
 - **`request_testnet_funds(address=None, api_key=None, wait=True, timeout=120, cancel=None)`.**
   Tops a wallet up with native DEL from the faucet of the dev or testnet
@@ -18,6 +20,10 @@ semantic versioning once published.
   back either way and `get_faucet_drip` reads it again. Limits and an empty
   faucet raise `FaucetCooldown` with `retry_after` seconds, other refusals
   `FaucetError`, and a network whose faucet is disabled `FaucetNotAvailable`.
+
+### Changed
+- The bundled pool and factory ABIs drop `setProtocolFeeRate`, `setFeeProtocol`,
+  `SetFeeProtocol` and `enableFeeAmount`; protocol fees are fixed at deployment.
 
 ## [0.7.0] - 2026-10-23
 
