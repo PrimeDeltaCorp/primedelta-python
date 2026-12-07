@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation, localcontext
 from importlib import resources
 from typing import Any, Callable, Iterator, Optional, cast
 
+import requests
 from eth_abi import decode as abi_decode
 from eth_typing import ChecksumAddress
 
@@ -54,6 +55,7 @@ from primedelta.dex.params import (
 )
 from primedelta.primedelta_client import (
     APIError,
+    BackendUnavailable,
     NotLoggedIn,
     PrimeDeltaClient,
     _decimal_arg,
@@ -81,6 +83,8 @@ from primedelta.types import (
     BankDetails,
     ClaimableWithdrawal,
     Distribution,
+    FaucetDrip,
+    FaucetDripStatus,
     FiatWithdrawalBankAccount,
     InternalTransfer,
     LPPosition,
@@ -329,6 +333,104 @@ def _raise_agent_policy_refusal(exc: APIError) -> None:
         raise AIAgentPolicyError(
             exc.error_code, exc.message, exc.detail, exc.payload
         ) from exc
+
+
+_FAUCET_ERROR_MESSAGES = {
+    "INVALID_API_KEY": "the API key is unknown or revoked",
+    "CAPTCHA_FAILED": (
+        "the faucet needs a captcha for this request; sign in with a wallet "
+        "that holds a valid DID and request its own address, or pass an RPC "
+        "API key"
+    ),
+    "DID_REQUIRED": "the owner of this API key has no valid DID",
+    "CONTRACT_ADDRESS": "the faucet only funds wallets, not contracts",
+    "ALREADY_FUNDED": "the address already holds the faucet top-up",
+    "FAUCET_EMPTY": "the faucet is out of DEL for now",
+    "ADDRESS_COOLDOWN": "this address already got DEL from the faucet today",
+    "ACCOUNT_COOLDOWN": "this API key's account already got DEL today",
+    "IP_LIMIT": "too many faucet requests from this IP today",
+    "DAILY_CAP": "the faucet hit its daily limit",
+}
+_FAUCET_COOLDOWN_CODES = frozenset(
+    {"ADDRESS_COOLDOWN", "ACCOUNT_COOLDOWN", "IP_LIMIT", "DAILY_CAP", "FAUCET_EMPTY"}
+)
+_FAUCET_SETTLED = frozenset(
+    {
+        FaucetDripStatus.CONFIRMED,
+        FaucetDripStatus.REVERTED,
+        FaucetDripStatus.FAILED,
+        FaucetDripStatus.SKIPPED,
+        FaucetDripStatus.EXPIRED,
+    }
+)
+_FAUCET_POLL_INTERVAL = 2.0
+_FAUCET_POLL_REQUEST_TIMEOUT = 10.0
+_FAUCET_TIMEOUT = 120.0
+
+
+class FaucetError(APIError):
+    def __init__(
+        self,
+        error_code: str,
+        message: Optional[str] = None,
+        detail: Any = None,
+        payload: Optional[dict[str, Any]] = None,
+    ):
+        if message is None:
+            message = _FAUCET_ERROR_MESSAGES.get(error_code)
+        super().__init__(error_code, message, detail, payload)
+
+
+class FaucetCooldown(FaucetError):
+    def __init__(
+        self,
+        error_code: str,
+        message: Optional[str] = None,
+        detail: Any = None,
+        payload: Optional[dict[str, Any]] = None,
+    ):
+        body = payload if payload is not None else {}
+        retry_after = body.get("retryAfterSeconds")
+        self.retry_after: Optional[int] = (
+            int(retry_after) if isinstance(retry_after, (int, float)) else None
+        )
+        if message is None and self.retry_after is not None:
+            message = (
+                f"{_FAUCET_ERROR_MESSAGES[error_code]}; retry in "
+                f"{_wait_text(self.retry_after)}"
+            )
+        super().__init__(error_code, message, detail, payload)
+
+
+class FaucetNotAvailable(Exception):
+    pass
+
+
+def _wait_text(seconds: int) -> str:
+    hours, minutes = divmod(max(-(-max(seconds, 0) // 60), 1), 60)
+    if hours == 0:
+        return f"{minutes} min"
+    return f"{hours} h" if minutes == 0 else f"{hours} h {minutes} min"
+
+
+@contextmanager
+def _faucet_errors() -> Iterator[None]:
+    try:
+        yield
+    except APIError as exc:
+        if exc.error_code == "FAUCET_NOT_AVAILABLE":
+            raise FaucetNotAvailable(
+                "the faucet is disabled on this network (or the drip does not " "exist)"
+            ) from exc
+        if exc.error_code in _FAUCET_COOLDOWN_CODES:
+            raise FaucetCooldown(
+                exc.error_code, exc.message, exc.detail, exc.payload
+            ) from exc
+        if exc.error_code in _FAUCET_ERROR_MESSAGES:
+            raise FaucetError(
+                exc.error_code, exc.message, exc.detail, exc.payload
+            ) from exc
+        raise
 
 
 class AccountNotVerified(Exception):
@@ -2745,6 +2847,82 @@ class PrimeDelta:
     def send_del(self, to: str, amount: Decimal) -> str:
         to = _checked_address(to, "recipient")
         return self._build_and_send_value_transaction(to, int(amount * Decimal(10**18)))
+
+    def request_testnet_funds(
+        self,
+        address: Optional[str] = None,
+        api_key: Optional[str] = None,
+        wait: bool = True,
+        timeout: float = _FAUCET_TIMEOUT,
+        cancel: Optional[threading.Event] = None,
+    ) -> FaucetDrip:
+        """Top ``address`` (default: this wallet) up with native DEL from the
+        faucet of the dev or testnet network and return the drip. The faucet
+        only sends the difference up to the tier's amount, once per 24 hours
+        per address.
+
+        Tiers: a logged-in wallet with a valid DID asking for its own address
+        gets up to 1 DEL; an RPC API key (``api_key``, else the
+        ``PRIMEDELTA_API_KEY`` env var; ``""`` sends none) from the network's
+        RPC portal (rpc.testnet.primedelta.io, rpc.dev.primedelta.io) whose
+        owner has a valid DID gets up to 2 DEL and may fund any address.
+        Anything else is the anonymous tier (up to 0.2 DEL); when the faucet
+        asks for a browser captcha it raises ``FaucetError``
+        (``CAPTCHA_FAILED``).
+
+        With ``wait`` it polls until the transfer settles (``CONFIRMED`` once
+        the DEL arrived), ``timeout`` seconds pass or ``cancel`` is set, and
+        returns the latest state either way: a poll that fails transiently is
+        skipped, so a queued drip is never lost (``get_faucet_drip`` reads it
+        again later). Raises ``FaucetCooldown`` (with ``retry_after`` seconds)
+        for the per-address, per-account, per-IP and daily limits and an empty
+        faucet, ``FaucetError`` for other refusals, and ``FaucetNotAvailable``
+        on a network whose faucet is disabled."""
+        import time
+
+        self._reject_backend_action_while_crafting("request_testnet_funds")
+        target = (
+            self._signer.address
+            if address is None
+            else _checked_address(address, "address")
+        )
+        key = (os.getenv("PRIMEDELTA_API_KEY") if api_key is None else api_key) or None
+        with _faucet_errors():
+            if key is None:
+                try:
+                    self._primedelta_client.get_account_status()
+                except NotLoggedIn:
+                    pass
+            drip = self._primedelta_client.request_faucet_drip(target, key)
+        if not wait:
+            return drip
+        deadline = time.monotonic() + timeout
+        while drip.status not in _FAUCET_SETTLED:
+            if cancel is not None and cancel.is_set():
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            if cancel is not None:
+                cancel.wait(min(_FAUCET_POLL_INTERVAL, remaining))
+            else:
+                time.sleep(min(_FAUCET_POLL_INTERVAL, remaining))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or (cancel is not None and cancel.is_set()):
+                break
+            try:
+                drip = self._primedelta_client.get_faucet_drip(
+                    drip.id, timeout=min(_FAUCET_POLL_REQUEST_TIMEOUT, remaining)
+                )
+            except (APIError, BackendUnavailable, requests.RequestException):
+                continue
+        return drip
+
+    def get_faucet_drip(self, drip_id: int) -> FaucetDrip:
+        """Read a faucet drip by the id ``request_testnet_funds``
+        returned."""
+        with _faucet_errors():
+            return self._primedelta_client.get_faucet_drip(drip_id)
 
     def transfer_token(self, token_symbol: str, to: str, amount: Decimal) -> str:
         """Send ``amount`` of ``token_symbol`` from this wallet to ``to``: dUSD, a

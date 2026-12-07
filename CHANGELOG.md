@@ -6,6 +6,19 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+### Added
+- **`request_testnet_funds(address=None, api_key=None, wait=True, timeout=120, cancel=None)`.**
+  Tops a wallet up with native DEL from the faucet of the dev or testnet
+  network and returns a `FaucetDrip` (`tier`, `amount`, `status`, `tx_hash`).
+  A logged-in wallet with a valid DID gets up to 1 DEL for its own address; an
+  RPC API key (`api_key`, else `PRIMEDELTA_API_KEY`; `""` sends none) whose
+  owner has a valid DID gets up to 2 DEL for any address. With `wait` it polls
+  until the transfer settles, the timeout passes or `cancel` is set; each poll
+  has a short timeout and a failed poll is skipped, so the queued drip comes
+  back either way and `get_faucet_drip` reads it again. Limits and an empty
+  faucet raise `FaucetCooldown` with `retry_after` seconds, other refusals
+  `FaucetError`, and a network whose faucet is disabled `FaucetNotAvailable`.
+
 ## [0.7.0] - 2026-10-23
 
 ### Added
