@@ -1,6 +1,8 @@
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
+import threading
+
 import pytest
 import requests
 from eth_account import Account
@@ -13,6 +15,7 @@ from primedelta import (
     FaucetNotAvailable,
     PrimeDelta,
 )
+from primedelta.primedelta import _wait_text
 from primedelta.primedelta_client import APIError
 from primedelta.types import FaucetDripStatus, FaucetTier
 
@@ -137,9 +140,9 @@ class TestRequest:
     def test_returns_the_latest_state_when_the_wait_times_out(
         self, monkeypatch, no_sleep
     ):
-        clock = iter([0.0, 1.0, 200.0])
-        monkeypatch.setattr("time.monotonic", lambda: next(clock))
-        pd, _ = _pd_over_http(
+        clock = [0.0, 1.0, 2.0]
+        monkeypatch.setattr("time.monotonic", lambda: clock.pop(0) if clock else 200.0)
+        pd, session = _pd_over_http(
             [
                 _Resp(202, _drip(tier="API_KEY")),
                 _Resp(200, _drip(status="SENT", tier="API_KEY", tx_hash="0xabc")),
@@ -149,6 +152,75 @@ class TestRequest:
         drip = pd.request_testnet_funds(api_key="pd_key", timeout=120)
 
         assert drip.status is FaucetDripStatus.SENT
+        assert session.request.call_count == 2
+
+    def test_each_poll_has_a_short_timeout_within_the_deadline(
+        self, monkeypatch, no_sleep
+    ):
+        clock = [0.0, 1.0, 115.0]
+        monkeypatch.setattr("time.monotonic", lambda: clock.pop(0) if clock else 200.0)
+        pd, session = _pd_over_http(
+            [
+                _Resp(202, _drip(tier="API_KEY")),
+                _Resp(200, _drip(status="CONFIRMED", tier="API_KEY")),
+            ]
+        )
+
+        pd.request_testnet_funds(api_key="pd_key", timeout=120)
+
+        assert session.request.call_args.kwargs["timeout"] == 5.0
+
+    def test_a_transient_poll_error_does_not_lose_the_drip(self, no_sleep):
+        pd, _ = _pd_over_http(
+            [
+                _Resp(202, _drip(tier="API_KEY")),
+                requests.ConnectionError("reset"),
+                _Resp(502),
+                _Resp(200, _drip(status="CONFIRMED", tier="API_KEY")),
+            ]
+        )
+
+        drip = pd.request_testnet_funds(api_key="pd_key")
+
+        assert drip.status is FaucetDripStatus.CONFIRMED
+
+    def test_polls_that_keep_failing_return_the_queued_drip_at_the_deadline(
+        self, monkeypatch, no_sleep
+    ):
+        clock = [0.0, 1.0, 2.0, 3.0, 4.0]
+        monkeypatch.setattr("time.monotonic", lambda: clock.pop(0) if clock else 200.0)
+        pd, session = _pd_over_http(
+            [
+                _Resp(202, _drip(tier="API_KEY")),
+                requests.Timeout("slow"),
+                requests.Timeout("slow"),
+            ]
+        )
+
+        drip = pd.request_testnet_funds(api_key="pd_key", timeout=120)
+
+        assert drip.id == 7
+        assert drip.status is FaucetDripStatus.QUEUED
+        assert session.request.call_count == 3
+
+    def test_a_set_cancel_event_stops_the_wait(self, no_sleep):
+        pd, session = _pd_over_http([_Resp(202, _drip(tier="API_KEY"))])
+        cancel = threading.Event()
+        cancel.set()
+
+        drip = pd.request_testnet_funds(api_key="pd_key", cancel=cancel)
+
+        assert drip.status is FaucetDripStatus.QUEUED
+        assert session.request.call_count == 1
+        assert no_sleep == []
+
+    def test_an_empty_api_key_sends_none_even_with_the_env_key(self, monkeypatch):
+        monkeypatch.setenv("PRIMEDELTA_API_KEY", "pd_env")
+        pd, session = _pd_over_http([_Resp(401), _Resp(202, _drip())])
+
+        pd.request_testnet_funds(api_key="", wait=False)
+
+        assert "X-API-Key" not in _calls(session)[1][2]["headers"]
 
     def test_an_unknown_status_is_kept_raw(self):
         pd, _ = _pd_over_http([_Resp(202, _drip(status="NEW", tier="API_KEY"))])
@@ -186,7 +258,14 @@ class TestRequest:
 
 class TestErrors:
     @pytest.mark.parametrize(
-        "code", ["ADDRESS_COOLDOWN", "ACCOUNT_COOLDOWN", "IP_LIMIT", "DAILY_CAP"]
+        "code",
+        [
+            "ADDRESS_COOLDOWN",
+            "ACCOUNT_COOLDOWN",
+            "IP_LIMIT",
+            "DAILY_CAP",
+            "FAUCET_EMPTY",
+        ],
     )
     def test_limits_raise_a_cooldown_with_the_wait(self, code):
         pd, _ = _pd_over_http(
@@ -208,7 +287,6 @@ class TestErrors:
             (403, "DID_REQUIRED"),
             (400, "CONTRACT_ADDRESS"),
             (409, "ALREADY_FUNDED"),
-            (503, "FAUCET_EMPTY"),
         ],
     )
     def test_refusals_raise_a_faucet_error_after_one_request(self, status, code):
@@ -232,10 +310,19 @@ class TestErrors:
 
         relogin.assert_not_called()
 
+    def test_an_empty_faucet_without_a_wait_is_still_a_cooldown(self):
+        pd, _ = _pd_over_http([_Resp(503, {"errorCode": "FAUCET_EMPTY"})])
+
+        with pytest.raises(FaucetCooldown) as excinfo:
+            pd.request_testnet_funds(api_key="pd_key")
+
+        assert excinfo.value.retry_after is None
+        assert excinfo.value.message == "the faucet is out of DEL for now"
+
     def test_a_missing_faucet_is_not_available(self):
         pd, _ = _pd_over_http([_Resp(404)])
 
-        with pytest.raises(FaucetNotAvailable):
+        with pytest.raises(FaucetNotAvailable, match="disabled on this network"):
             pd.request_testnet_funds(api_key="pd_key")
 
     def test_a_bare_5xx_stays_a_backend_outage(self):
@@ -251,3 +338,19 @@ class TestErrors:
             pd.request_testnet_funds(api_key="pd_key")
 
         assert not isinstance(excinfo.value, FaucetError)
+
+
+@pytest.mark.parametrize(
+    "seconds, text",
+    [
+        (0, "1 min"),
+        (30, "1 min"),
+        (600, "10 min"),
+        (3600, "1 h"),
+        (5400, "1 h 30 min"),
+        (7170, "2 h"),
+        (86399, "24 h"),
+    ],
+)
+def test_wait_text_rounds_up_to_whole_minutes(seconds, text):
+    assert _wait_text(seconds) == text

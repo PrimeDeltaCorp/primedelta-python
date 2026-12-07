@@ -249,8 +249,10 @@ class PrimeDeltaClient:
         data: Optional[dict[str, Any]] = None,
         json_body: Optional[dict[str, Any]] = None,
         headers: Optional[dict[str, str]] = None,
+        timeout: Optional[float] = None,
     ) -> requests.Response:
         headers = dict(headers or {})
+        extra: dict[str, Any] = {} if timeout is None else {"timeout": timeout}
         if method in _UNSAFE_METHODS:
             origin = self._origin()
             headers["X-CSRFToken"] = self._ensure_csrf_token()
@@ -264,6 +266,7 @@ class PrimeDeltaClient:
                 data=data,
                 json=json_body,
                 headers=headers,
+                **extra,
             )
         except (
             requests.exceptions.ConnectionError,
@@ -413,8 +416,12 @@ class PrimeDeltaClient:
         response = send() if api_key else self._send_with_relogin(send)
         return self._parse_faucet_drip(self._handle_faucet(response))
 
-    def get_faucet_drip(self, drip_id: int) -> FaucetDrip:
-        response = self._request("GET", f"/faucet/drips/{int(drip_id)}/")
+    def get_faucet_drip(
+        self, drip_id: int, timeout: Optional[float] = None
+    ) -> FaucetDrip:
+        response = self._request(
+            "GET", f"/faucet/drips/{int(drip_id)}/", timeout=timeout
+        )
         return self._parse_faucet_drip(self._handle_faucet(response))
 
     def get_nonce(self) -> str:
