@@ -1,7 +1,6 @@
+import threading
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
-
-import threading
 
 import pytest
 import requests
