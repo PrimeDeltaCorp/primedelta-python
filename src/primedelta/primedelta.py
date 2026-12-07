@@ -2857,14 +2857,14 @@ class PrimeDelta:
         cancel: Optional[threading.Event] = None,
     ) -> FaucetDrip:
         """Top ``address`` (default: this wallet) up with native DEL from the
-        faucet of the dev or testnet network and return the drip. The faucet
+        testnet faucet and return the drip. The faucet
         only sends the difference up to the tier's amount, once per 24 hours
         per address.
 
         Tiers: a logged-in wallet with a valid DID asking for its own address
         gets up to 5 DEL; an RPC API key (``api_key``, else the
-        ``PRIMEDELTA_API_KEY`` env var; ``""`` sends none) from the network's
-        RPC portal (rpc.testnet.primedelta.io, rpc.dev.primedelta.io) whose
+        ``PRIMEDELTA_API_KEY`` env var; ``""`` sends none) from the RPC portal
+        (rpc.testnet.primedelta.io) whose
         owner has a valid DID gets up to 10 DEL and may fund any address.
         Anything else is the anonymous tier (up to 0.5 DEL); when the faucet
         asks for a browser captcha it raises ``FaucetError``
