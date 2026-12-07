@@ -25,6 +25,9 @@ from primedelta.types import (
     DigitalIdentitySignature,
     Distribution,
     DistributionType,
+    FaucetDrip,
+    FaucetDripStatus,
+    FaucetTier,
     FiatWithdrawalBankAccount,
     InternalTransfer,
     InternalTransferKind,
@@ -53,7 +56,9 @@ _HTTP_TIMEOUT = 30.0
 _STABLECOIN_DEPOSIT_DECIMALS = 2
 _STOCKS_PAGE_SIZE = 100
 _STOCKS_MAX_PAGES = 50
-_BUSINESS_403_CODES = frozenset({"AGENT_PAUSED"})
+_BUSINESS_403_CODES = frozenset({"AGENT_PAUSED", "CAPTCHA_FAILED", "DID_REQUIRED"})
+_FAUCET_REFUSAL_STATUSES = frozenset({401, 403, 409, 429, 503})
+_API_KEY_HEADER = "X-API-Key"
 _EnumT = TypeVar("_EnumT", bound=Enum)
 
 
@@ -243,8 +248,9 @@ class PrimeDeltaClient:
         params: Optional[dict[str, Any]] = None,
         data: Optional[dict[str, Any]] = None,
         json_body: Optional[dict[str, Any]] = None,
+        headers: Optional[dict[str, str]] = None,
     ) -> requests.Response:
-        headers: dict[str, str] = {}
+        headers = dict(headers or {})
         if method in _UNSAFE_METHODS:
             origin = self._origin()
             headers["X-CSRFToken"] = self._ensure_csrf_token()
@@ -341,19 +347,21 @@ class PrimeDeltaClient:
     def _get(self, endpoint: str, params: Optional[dict[str, Any]] = None) -> Any:
         return self._with_relogin(lambda: self._request("GET", endpoint, params=params))
 
-    def _unsafe(self, method: str, endpoint: str, **kwargs: Any) -> Any:
-        def send() -> requests.Response:
+    def _send_unsafe(
+        self, method: str, endpoint: str, **kwargs: Any
+    ) -> requests.Response:
+        response = self._request(method, endpoint, **kwargs)
+        if (
+            response.status_code == 403
+            and self._csrf_token is not None
+            and not self._is_business_refusal(response)
+        ):
+            self._csrf_token = None
             response = self._request(method, endpoint, **kwargs)
-            if (
-                response.status_code == 403
-                and self._csrf_token is not None
-                and not self._is_business_refusal(response)
-            ):
-                self._csrf_token = None
-                response = self._request(method, endpoint, **kwargs)
-            return response
+        return response
 
-        return self._with_relogin(send)
+    def _unsafe(self, method: str, endpoint: str, **kwargs: Any) -> Any:
+        return self._with_relogin(lambda: self._send_unsafe(method, endpoint, **kwargs))
 
     def _post(self, endpoint: str, json_body: dict[str, Any]) -> Any:
         return self._unsafe("POST", endpoint, json_body=json_body)
@@ -363,6 +371,51 @@ class PrimeDeltaClient:
 
     def _delete(self, endpoint: str) -> Any:
         return self._unsafe("DELETE", endpoint)
+
+    def _handle_faucet(self, response: requests.Response) -> Any:
+        body = self._error_body(response)
+        code = self._code(body)
+        if response.status_code in _FAUCET_REFUSAL_STATUSES and code:
+            raise APIError(code, body.get("message"), body.get("detail"), payload=body)
+        if response.status_code == 404:
+            raise APIError("FAUCET_NOT_AVAILABLE", payload=body)
+        return self._handle(response)
+
+    @staticmethod
+    def _parse_faucet_drip(item: dict[str, Any]) -> FaucetDrip:
+        tier, raw_tier = _enum_or_unknown(FaucetTier, item.get("tier") or "")
+        status, raw_status = _enum_or_unknown(
+            FaucetDripStatus, item.get("status") or ""
+        )
+        return FaucetDrip(
+            id=int(item["id"]),
+            address=item["address"],
+            tier=tier,
+            amount=Decimal(item["amount"]),
+            status=status,
+            tx_hash=item.get("txHash"),
+            created_at=_parse_datetime(item["createdAt"]),
+            raw_tier=raw_tier,
+            raw_status=raw_status,
+        )
+
+    def request_faucet_drip(
+        self, address: str, api_key: Optional[str] = None
+    ) -> FaucetDrip:
+        def send() -> requests.Response:
+            return self._send_unsafe(
+                "POST",
+                "/faucet/drips/",
+                json_body={"address": address},
+                headers={_API_KEY_HEADER: api_key} if api_key else None,
+            )
+
+        response = send() if api_key else self._send_with_relogin(send)
+        return self._parse_faucet_drip(self._handle_faucet(response))
+
+    def get_faucet_drip(self, drip_id: int) -> FaucetDrip:
+        response = self._request("GET", f"/faucet/drips/{int(drip_id)}/")
+        return self._parse_faucet_drip(self._handle_faucet(response))
 
     def get_nonce(self) -> str:
         response = self._session_get(self._url("/users/nonce/"))

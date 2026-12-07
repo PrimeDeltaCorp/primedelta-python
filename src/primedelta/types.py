@@ -335,3 +335,34 @@ class TxStatus:
     succeeded: bool
     block_number: int
     gas_used: int
+
+
+class FaucetTier(Enum):
+    ANONYMOUS = "ANONYMOUS"
+    IDENTIFIED = "IDENTIFIED"
+    API_KEY = "API_KEY"
+    UNKNOWN = "UNKNOWN"
+
+
+class FaucetDripStatus(Enum):
+    QUEUED = "QUEUED"
+    SENT = "SENT"
+    CONFIRMED = "CONFIRMED"
+    REVERTED = "REVERTED"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+    EXPIRED = "EXPIRED"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True)
+class FaucetDrip:
+    id: int
+    address: str
+    tier: FaucetTier
+    amount: Decimal
+    status: FaucetDripStatus
+    tx_hash: Optional[str]
+    created_at: datetime
+    raw_tier: Optional[str] = None
+    raw_status: Optional[str] = None
