@@ -6,6 +6,14 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-07
+
+### Changed
+- `request_testnet_funds` docs give the faucet's current top-ups: up to 0.5 DEL
+  anonymous, 5 DEL for a logged-in wallet with a valid DID and 10 DEL with an
+  RPC API key. Contract calls on testnet pay about 1,000 gwei, so the earlier
+  0.2 / 1 / 2 DEL covered only a handful of transactions.
+
 ## [0.8.0] - 2026-12-07
 
 ### Added
