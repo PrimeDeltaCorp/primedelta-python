@@ -6,7 +6,7 @@ semantic versioning once published.
 
 ## [Unreleased]
 
-## [0.8.3] - 2026-12-12
+## [0.9.0] - 2026-12-12
 
 ### Changed
 - Relicensed from the Prime Delta Non-Commercial License to the Business Source
