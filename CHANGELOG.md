@@ -6,12 +6,20 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### Changed
 - Relicensed from the Prime Delta Non-Commercial License to the Business Source
   License 1.1 (`BUSL-1.1`). Production use is permitted solely to access,
   connect to and interact with services and networks operated by or for
   Prime Delta Corp. or its affiliates. The package metadata carries
   `License-Expression: BUSL-1.1`.
+
+### Fixed
+- Testnet points at the DEX router and FIOracle redeployed on 2026-12-07
+  (`dex_router` `0xF813b88A34Cc23083a238c217900EA4558AD3c8e`, `oracle`
+  `0x43f9008993c42387E3bB60d4b12ca3B00105baA1`), whose pools expose the bounded
+  liquidity ABI.
 
 ## [0.8.2] - 2026-12-08
 
