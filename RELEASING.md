@@ -10,7 +10,8 @@ following semantic versioning, and tag the merge commit `vX.Y.Z` to match.
 
 ## Cut a release
 
-1. Update `[project] version` in `pyproject.toml` and add a `CHANGELOG.md` entry.
+1. Update `[project] version` in `pyproject.toml` and the `Licensed Work` version
+   in `LICENSE`, and add a `CHANGELOG.md` entry.
 2. Merge that PR to `main`.
 3. Tag and push:
    ```bash
@@ -31,8 +32,8 @@ job runs, so the variable guard is what actually protects you.)
 
 To enable publishing, all of:
 
-1. The **license** is finalized (see the plan / `LICENSE`) — the package is not
-   published under the current non-commercial license.
+1. The **license** is confirmed for public distribution on PyPI — the package
+   is licensed under `BUSL-1.1` (see `LICENSE`).
 2. A PyPI project `primedelta` exists with a **Trusted Publisher** pointing at
    this repo + the `Release` workflow + the `pypi` environment
    (PyPI → project → Publishing → Add a GitHub Actions publisher).
