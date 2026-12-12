@@ -116,4 +116,4 @@ See [CONTRIBUTING.md](https://github.com/PrimeDeltaCorp/primedelta-python/blob/m
 
 ## License
 
-Business Source License 1.1 (`BUSL-1.1`), see [LICENSE](https://github.com/PrimeDeltaCorp/primedelta-python/blob/main/LICENSE). You may copy, modify and make non-production use of the SDK; production use is permitted solely to access, connect to and interact with services and networks operated by or for PrimeDelta. Each version converts to the MIT License on 2029-02-24, or four years after its first public release if that comes first.
+Business Source License 1.1 (`BUSL-1.1`), see [LICENSE](https://github.com/PrimeDeltaCorp/primedelta-python/blob/main/LICENSE). You may copy, modify and make non-production use of the SDK; production use is permitted solely to access, connect to and interact with services and networks operated by or for Prime Delta Corp. or its affiliates. Each version converts to the MIT License on 2029-02-24, or four years after its first public release if that comes first.
