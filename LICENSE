@@ -1,57 +1,65 @@
-This Non-Commercial License ("License") is an agreement between Prime Delta Corp. ("Prime Delta") and You, and governs Your use of the Prime Delta API. By using the Prime Delta API, you acknowledge that You consent to be legally bound by this Agreement.
 
-0. Introduction. Prime Delta has developed application program interface ("API") code to permit its customers to use their own internal proprietary software tools in managing their accounts with Prime Delta. This License is intended only for users who wish to use the Prime Delta API by itself as is, or in connection with or for the development of their own internal proprietary tools to manage their own Prime Delta accounts. This License is NOT for anybody who is developing software applications that they wish to: (a) sell to third party users for a fee, or (b) give to third party users to generate an indirect financial benefit. If You wish to make a software application for the purposes described in the preceding sentence then please contact us at info@primedelta.io.
+Business Source License 1.1
 
-1. Definitions.
-1.1. "Prime Delta API" means the client code for the Prime Delta's API that is made available to You.
+License text copyright (c) 2017 MariaDB Corporation Ab, All Rights Reserved.
+"Business Source License" is a trademark of MariaDB Corporation Ab.
 
-1.2. "Non-Commercial Purposes" means using the Prime Delta API by itself as is, or in connection with or for the development of applications, programs, or other works that (a) interface with Prime Delta's trading platform, and (b) allow You to access Your account information, access market data, perform analytics, enter orders, or perform any other transactions or functions all in connection with Your account at Prime Delta.
+-----------------------------------------------------------------------------
 
-1.3. "You" or "Your" means an individual or a legal entity exercising rights under this License. For legal entities, "You" or "Your" includes any entity which controls, is controlled by, or is under common control with, You, where "control" means (a) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (b) ownership of fifty percent (50%) or more of the outstanding shares or beneficial ownership of such entity.
+Parameters
 
-2. License Grant.
-2.1. Subject to the terms of this License, Prime Delta hereby grants You, effective on the date You accept this License and download the Prime Delta API, a personal, royalty-free, non-exclusive, non-sublicensable, non-transferable, restricted right and license to install, modify and use the Prime Delta API solely for Non-Commercial Purposes.
+Licensor:             Prime Delta Corp.
 
-3. Restrictions.
-3.1. You acknowledge and agree that You shall only use the Prime Delta API for Non-Commercial Purposes. Any other uses of the Prime Delta API are expressly prohibited.
+Licensed Work:        primedelta-python 0.8.2
+                      The Licensed Work is (c) 2024-2026 Prime Delta Corp.
 
-3.2. You must retain and reproduce in all copies of the Prime Delta API the copyright and other proprietary notices and disclaimers of Prime Delta as they appear in the Prime Delta API, and keep intact all notices in the Prime Delta API that refer to this License.
+Additional Use Grant: You may make production use of the Licensed Work solely
+                      to access, connect to and interact with services and
+                      networks operated by or for the Licensor or its
+                      affiliates.
 
-3.3. You agree not to publish, disseminate, or redistribute the Prime Delta API to any third party.
+Change Date:          2029-02-24
 
-3.4. You agree that You will maintain an account at Prime Delta for the duration of this License.
+Change License:       MIT License
 
-3.5. You agree not to use the API for any purpose that violates any law or regulation, any right of any person, including but not limited to intellectual property rights, rights of privacy, or rights of personality, or in any manner inconsistent with Prime Delta's terms of use, privacy policy or this License.
+-----------------------------------------------------------------------------
 
-4. Ownership of the Prime Delta API.
-4.1. Except as expressly set forth herein, Prime Delta or its licensors shall own all right, title and interest in and to the Prime Delta API.
+Terms
 
-5. DISCLAIMER OF WARRANTIES.
-5.1. You expressly acknowledge and agree that although Prime Delta grants the license to the Prime Delta API set forth herein, Prime Delta and its licensors provide no assurances that the Prime Delta API does not infringe the patent or other intellectual property rights of any other entity. Prime Delta and its licensors disclaim any liability to You for claims brought by any other person or entity based on infringement of intellectual property rights or otherwise.
+The Licensor hereby grants you the right to copy, modify, create derivative works, redistribute, and make non-production use of the Licensed Work. The Licensor may make an Additional Use Grant, above, permitting limited production use.
 
-5.2. The Prime Delta API may contain in whole or in part pre-release, untested, or not fully tested works. The Prime Delta API may contain errors that could cause failures or loss of data, and may be incomplete or contain inaccuracies. You expressly acknowledge and agree that use of the Prime Delta API, or any portion thereof, is at Your sole and entire risk. YOU UNDERSTAND AND AGREE THAT THE API CODE IS PROVIDED "AS IS" AND ON AN "AS-AVAILABLE" BASIS, WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, WITHOUT LIMITATION, WARRANTIES THAT THE API CODE IS FREE OF DEFECTS, MERCHANTABLE, NON-INFRINGING OR FIT FOR A PARTICULAR PURPOSE. THIS DISCLAIMER OF WARRANTY CONSTITUTES AN ESSENTIAL PART OF THIS LICENSE. NO USE OF ANY API CODE IS AUTHORIZED HEREUNDER EXCEPT UNDER THIS DISCLAIMER.
+Effective on the Change Date, or the fourth anniversary of the first publicly available distribution of a specific version of the Licensed Work under this License, whichever comes first, the Licensor hereby grants you rights under the terms of the Change License, and the rights granted in the paragraph above terminate.
 
-6. LIMITATION OF LIABILITY.
-6.1. YOU UNDERSTAND AND AGREE THAT Prime Delta, ITS AFFILIATES, AND ITS LICENSORS SHALL NOT BE LIABLE TO YOU UNDER ANY THEORY OF LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR EXEMPLARY DAMAGES IN CONNECTION WITH OR ARISING OUT OF OR RELATING TO THE API CODE OR THE USE OF THE API CODE, INCLUDING ANY TRADING LOSS, LOSS OF PROFIT, LOSS OF BUSINESS, OR LOSS OF DATA, WHETHER OR NOT Prime Delta OR ITS REPRESENTATIVES HAVE BEEN ADVISED OF OR SHOULD HAVE BEEN AWARE OF THE POSSIBILITY OF ANY SUCH LOSSES ARISING.
-7. Indemnification.
-7.1. To the maximum extent permitted by law, You agree to defend, indemnify and hold harmless Prime Delta, its affiliates and their respective directors, officers, employees and agents from and against any and all claims, actions, suits or proceedings, as well as any and all losses, liabilities, damages, costs and expenses (including reasonable attorneys fees) arising out of or accruing from (a) Your use of the Prime Delta API, (b) any application You develop with the Prime Delta API that infringes any copyright, trademark, trade secret, trade dress, patent or other intellectual property right of any person, and (c) any non-compliance by You with this License.
+If your use of the Licensed Work does not comply with the requirements currently in effect as described in this License, you must purchase a commercial license from the Licensor, its affiliated entities, or authorized resellers, or you must refrain from using the Licensed Work.
 
-8. Termination.
-8.1. This License and the rights granted hereunder will terminate automatically: (a) if You fail to comply with any term(s) of this License and fail to cure such breach within 30 days of becoming aware of such breach; (b) if You are no longer a customer of Prime Delta; or (c) if You, at any time during the term of this License, commence an action for patent infringement against Prime Delta (provided that Prime Delta did not first commence an action for patent infringement against You in that instance).
+All copies of the original and modified Licensed Work, and derivative works of the Licensed Work, are subject to this License. This License applies separately for each version of the Licensed Work and the Change Date may vary for each version of the Licensed Work released by Licensor.
 
-8.2. You shall destroy all copies of the Prime Delta API upon termination of this License, and shall not retain the Prime Delta API in any form after such destruction.
+You must conspicuously display this License on each original or modified copy of the Licensed Work. If you receive the Licensed Work in original or modified form from a third party, the terms and conditions set forth in this License apply to your use of that work.
 
-8.3. The following sections shall survive any termination: 3, 4, 5, 6, 7, 8, and 9.
+Any use of the Licensed Work in violation of this License will automatically terminate your rights under this License for the current and all other versions of the Licensed Work.
 
-9. General.
-9.1. You agree that if Prime Delta does not exercise or enforce any legal right or remedy which is contained in this License or is available to Prime Delta under any applicable law), this will not be taken to be a formal waiver of Prime Delta's rights and that those rights or remedies will still be available to Prime Delta.
+This License does not grant you any right in any trademark or logo of Licensor or its affiliates (provided that you may use a trademark or logo of Licensor as expressly required by this License).
 
-9.2. If any court of law, having the jurisdiction to decide on this matter, rules that any provision of this License is invalid, then that provision will be removed from this License without affecting the rest of this License. The remaining provisions of this License will continue to be valid and enforceable.
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSED WORK IS PROVIDED ON AN "AS IS" BASIS. LICENSOR HEREBY DISCLAIMS ALL WARRANTIES AND CONDITIONS, EXPRESS OR IMPLIED, INCLUDING (WITHOUT LIMITATION) WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND TITLE.
 
-9.3. This License constitutes the whole legal agreement between You and Prime Delta and governs Your use of the Prime Delta API, and completely replaces any prior agreements between You and Prime Delta in relation to the Prime Delta API.
+MariaDB hereby grants you permission to use this License’s text to license your works, and to refer to it using the trademark "Business Source License", as long as you comply with the Covenants of Licensor below.
 
-9.4. If You are entering into this Agreement on behalf of your employer or other entity, You represent and warrant that You have full legal authority to bind your employer or such entity to this Agreement.
+-----------------------------------------------------------------------------
 
-9.5. You may not assign the rights granted in this License without Prime Delta's prior written approval.
+Covenants of Licensor
 
-9.6. This License shall be governed by the laws of the State of Delaware without regard to its conflicts of laws provisions. You agree to submit to the exclusive jurisdiction of the courts located within the State of Delaware to resolve any legal matter arising from this License. Notwithstanding this, You agree that Prime Delta shall be allowed to apply for injunctive remedies in any jurisdiction.
+In consideration of the right to use this License’s text and the "Business Source License" name and trademark, Licensor covenants to MariaDB, and to all other recipients of the licensed work to be provided by Licensor:
+
+1. To specify as the Change License the GPL Version 2.0 or any later version,    or a license that is compatible with GPL Version 2.0 or a later version,    where "compatible" means that software provided under the Change License can    be included in a program with software provided under GPL Version 2.0 or a    later version. Licensor may specify additional Change Licenses without    limitation.
+
+2. To either: (a) specify an additional grant of rights to use that does not    impose any additional restriction on the right granted in this License, as    the Additional Use Grant; or (b) insert the text "None".
+
+3. To specify a Change Date.
+
+4. Not to modify this License in any other way.
+
+-----------------------------------------------------------------------------
+
+Notice
+
+The Business Source License (this document, or the "License") is not an Open Source license. However, the Licensed Work will eventually be made available under an Open Source License, as stated in this License.

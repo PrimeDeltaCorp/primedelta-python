@@ -6,6 +6,13 @@ semantic versioning once published.
 
 ## [Unreleased]
 
+### Changed
+- Relicensed from the Prime Delta Non-Commercial License to the Business Source
+  License 1.1 (`BUSL-1.1`). Production use is permitted solely to access,
+  connect to and interact with services and networks operated by or for
+  Prime Delta Corp. or its affiliates. The package metadata carries
+  `License-Expression: BUSL-1.1`.
+
 ## [0.8.2] - 2026-12-08
 
 ### Changed
