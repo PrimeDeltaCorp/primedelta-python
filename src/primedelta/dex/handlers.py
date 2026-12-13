@@ -503,8 +503,8 @@ class _RouterSwapHandler:
         return _resolve_stock_token(self._web3, contracts, symbol)
 
     def _fetch_pyth_update_data(self, symbol: str) -> list[bytes]:
-        # Backend's `/signed-prices/` returns 117-byte FIOracle-format updates
-        # (feedId + price + expo + publishTime + v + r + s) signed by the
+        # Backend's `/signed-prices/` returns FIOracle-format updates
+        # (feedId + price + expo + publishTime + signature) signed by the
         # backend's trusted signer. The pool's oracle verifies this signature,
         # so we cannot substitute Hermes/Pyth bytes.
         return self._signed_prices_fetcher([symbol])
